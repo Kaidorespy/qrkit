@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QRKit</title>
+<meta name="description" content="A small, honest QR code generator and scanner. No ads, no accounts, no tracking.">
+<meta name="theme-color" content="#14213d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root {
+    --bg: #f4f4f4;
+    --panel: #ffffff;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --accent: #14213d;
+    --accent-2: #fca311;
+    --border: #dddddd;
+    --error: #b3261e;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121212;
+      --panel: #1c1c1e;
+      --text: #f0f0f0;
+      --muted: #a0a0a0;
+      --accent: #7d9bff;
+      --accent-2: #fca311;
+      --border: #333333;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 1rem 1.25rem 0.5rem;
+    text-align: center;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+  header p {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem 1rem 0;
+  }
+  .tab-btn {
+    flex: 1;
+    max-width: 200px;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 10px 10px 0 0;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 1rem 3rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 0 10px 10px 10px;
+    padding: 1.25rem;
+  }
+  .hidden { display: none !important; }
+  textarea#qr-text {
+    width: 100%;
+    min-height: 90px;
+    padding: 0.75rem;
+    font-size: 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    resize: vertical;
+    font-family: inherit;
+  }
+  .qr-output {
+    margin-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  canvas#qr-canvas {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+    image-rendering: pixelated;
+  }
+  .info-text {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .error-text {
+    font-size: 0.85rem;
+    color: var(--error);
+    text-align: center;
+    min-height: 1.2em;
+  }
+  button {
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--accent);
+    color: white;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  button.secondary {
+    background: transparent;
+    color: var(--text);
+  }
+  #scan-video {
+    width: 100%;
+    max-height: 360px;
+    border-radius: 8px;
+    background: #000;
+    object-fit: cover;
+  }
+  .scan-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    justify-content: center;
+  }
+  .result-box {
+    margin-top: 1rem;
+    padding: 0.9rem;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .result-box p {
+    word-break: break-word;
+    margin: 0 0 0.6rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9rem;
+  }
+  .unsupported-box {
+    padding: 1rem;
+    border-radius: 8px;
+    background: #fff3cd;
+    color: #664d03;
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+  @media (prefers-color-scheme: dark) {
+    .unsupported-box { background: #4a3b0a; color: #ffe08a; }
+  }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.75rem;
+    padding: 1rem;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>QRKit</h1>
+  <p>Small, honest QR codes. No ads, no accounts, nothing phoned home.</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="generate">Generate</button>
+  <button class="tab-btn" data-tab="scan">Scan</button>
+</div>
+
+<main>
+  <section id="panel-generate" class="panel">
+    <label for="qr-text"><strong>Text or URL</strong></label>
+    <textarea id="qr-text" placeholder="https://example.com or any text (up to ~106 bytes)"></textarea>
+    <div class="qr-output">
+      <canvas id="qr-canvas" width="280" height="280"></canvas>
+      <div class="info-text" id="gen-info"></div>
+      <div class="error-text" id="gen-error"></div>
+      <button id="download-btn" disabled>Download PNG</button>
+    </div>
+  </section>
+
+  <section id="panel-scan" class="panel hidden">
+    <div id="scan-unsupported" class="unsupported-box hidden">
+      Your browser does not support in-page QR scanning (the <code>BarcodeDetector</code> API).
+      This works in Chrome on Android and in desktop Chrome/Edge. iOS Safari does not implement
+      <code>BarcodeDetector</code> yet, so scanning isn't available there in this first pass — see
+      the README for a planned hand-rolled decoder fallback.
+    </div>
+    <div id="scan-controls">
+      <p class="info-text">Point your camera at a QR code. Detection runs entirely on-device.</p>
+      <video id="scan-video" playsinline muted></video>
+      <div class="scan-actions">
+        <button id="scan-start-btn">Start camera</button>
+        <button id="scan-stop-btn" class="secondary hidden">Stop camera</button>
+      </div>
+      <div class="error-text" id="scan-error"></div>
+      <div class="result-box hidden" id="scan-result">
+        <p id="scan-result-text"></p>
+        <button id="scan-copy-btn" class="secondary">Copy</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  QRKit &middot; part of <em>toolbox</em> &middot; works offline once installed &middot;
+  <a href="README.md" style="color:inherit;">what's implemented</a>
+</footer>
+
+<script src="qrcode-encoder.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

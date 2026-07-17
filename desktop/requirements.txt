@@ -1,0 +1,22 @@
+# Core dependency: QR decoding via cv2.QRCodeDetector (no system libzbar needed).
+# -headless variant is used deliberately: it skips GUI bindings we don't need,
+# which keeps the install small.
+opencv-python-headless>=4.8
+
+# Used for screenshot capture (PIL.ImageGrab, works out of the box on
+# Windows/macOS) and for image format conversion. Technically optional on
+# Linux if you rely on the scrot/gnome-screenshot/maim fallback instead (see
+# README.md), but required for the primary cross-platform code path.
+Pillow>=10.0
+
+# numpy is a transitive dependency of opencv-python-headless, but pinned
+# explicitly here since screenshot_decode.py imports it directly.
+numpy>=1.24
+
+# --- Optional ---
+# Enables automatic clipboard copy of the decoded text. The script checks
+# for this at import time and degrades gracefully (just skips the clipboard
+# step with a message) if it's not installed. Remove this line if you don't
+# want it. On Linux, pyperclip additionally needs a system clipboard tool at
+# runtime: xclip, xsel, or wl-clipboard (e.g. `sudo apt install xclip`).
+pyperclip>=1.8
